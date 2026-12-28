@@ -56,7 +56,7 @@
     "url": "https://github.com/ptbsare/pi-gateway/issues"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.0.4",
+    "@earendil-works/pi-coding-agent": "1.12.0",
     "qrcode-terminal": "0.12.0",
     "tsx": "^4.19.0",
     "typebox": "^1.1.38"
