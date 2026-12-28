@@ -39,7 +39,7 @@ By embedding the pi SDK in-process, the gateway offers unified multi-session man
 - 🔄 **Session Recovery (`/resume`)**: Automatic persistence of chat history. Page through, inspect, and resume past sessions with `/resume` at any time without losing context.
 - ⏰ **Smart Cron Scheduling (`/cron`)**: Schedule recurring tasks via standard crontab expressions or natural language (pi uses its built-in `cron` tool (add/list/update/remove)). Results are pushed directly back to the specified chat.
 - 📊 **Usage & Cost Auditing (`/usage`)**: Real-time stats on messages, tool invocations, token breakdown (input/output/cache read), context window consumption %, and estimated API costs per session.
-- 🛠️ **Slash Commands**: 11 built-in slash commands including `/new`, `/model` (list/switch models), `/skill` (load pi skills), `/mcp` (use Model Context Protocol tools), `/stop` (interrupt stuck Bash/coding tasks), `/reload` (reload configs), and `/ping`.
+- 🛠️ **Slash Commands**: 11 built-in slash commands including `/new` (alias `/reset`), `/model` (list/switch models), `/skill` (load pi skills), `/mcp` (use Model Context Protocol tools), `/stop` (interrupt stuck Bash/coding tasks), `/reload` (reload configs), and `/ping`.
 - 🛡️ **Security Policies**:
   - **Whitelisting** (`PI_GATEWAY_ALLOW_USERS`): Restricts access to allowed user IDs only.
   - **Outbound Sandboxing** (`PI_GATEWAY_SEND_ALLOW` / `PI_GATEWAY_SEND_DENY`): Strict path allow/deny policies for files pi attempts to send back to the client, preventing leakages of sensitive code.
@@ -140,7 +140,7 @@ Send messages starting with `/` in the chat to control the gateway directly. The
 |---|---|---|
 | `/help` | `/help` | Display command help |
 | `/status` | `/status` | Show version, account, model, workspace, uptime, and session counts |
-| `/new` | `/new` | Clear context and start a fresh session (history remains backed up on disk) |
+| `/new` | `/new` / `/reset` | Clear context and start a fresh session (history remains backed up on disk). `/reset` is an equivalent alias |
 | `/model` | `/model list` / `/model amax/qwen` | Show current model, list available models, or switch models on the fly |
 | `/skill` | `/skill list` / `/skill <name>` | List available pi skills or apply a skill to the next prompt |
 | `/mcp` | `/mcp list` / `/mcp <name>` | List configured MCP servers & tools or invoke MCP tools for the next prompt |

@@ -1,4 +1,4 @@
-// 斜杠命令处理：/help /status /new /model /skill /mcp /usage /stop /ping，不经过 pi 直接响应。
+// 斜杠命令处理：/help /status /new（别名 /reset） /model /skill /mcp /usage /stop /ping，不经过 pi 直接响应。
 // 回复按 markdown 列表组织（微信端按 markdown 渲染，单 \n 会被折成空格）。
 // 未知斜杠命令返回 null，交由 pi 处理（可能是路径或 pi 命令）。
 
@@ -19,7 +19,7 @@ const HELP_TEXT = [
   "",
   "1. /help — 显示本帮助",
   "2. /status — 服务状态",
-  "3. /new — 开始新对话",
+  "3. /new — 开始新对话（别名 /reset）",
   "4. /model — 查看当前模型；/model list 列表；/model <provider/modelId> 切换",
   "5. /skill — skill 列表；/skill <名称> 下一条消息按该 skill 处理",
   "6. /mcp — MCP server 列表；/mcp <名称> 下一条消息调用其工具",
@@ -65,6 +65,7 @@ export class SlashCommandHandler {
         case "/status":
           return this.status();
         case "/new":
+        case "/reset":
           return await this.newSession(ctx.key);
         case "/model":
           return this.modelCommand(trimmed);

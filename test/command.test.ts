@@ -117,6 +117,20 @@ describe("SlashCommandHandler", () => {
     expect(reply).toContain("新对话");
   });
 
+  it("/reset 是 /new 的等价别名", async () => {
+    const { handler, mockPi } = makeHandler();
+    const reply = await handler.handle("/reset", { key: "user-1" });
+    expect(mockPi.resetSession).toHaveBeenCalledWith("user-1");
+    expect(reply).toContain("新对话");
+  });
+
+  it("/help 同时列出 /new 与别名 /reset", async () => {
+    const { handler } = makeHandler();
+    const reply = await handler.handle("/help", { key: "k" });
+    expect(reply).toContain("/new");
+    expect(reply).toContain("/reset");
+  });
+
   it("/model 无参只显示当前模型（无提示行）", async () => {
     const { handler } = makeHandler();
     const reply = await handler.handle("/model", { key: "k" });
