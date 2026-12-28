@@ -189,7 +189,7 @@ export class Bridge {
 
     let reply = "";
     try {
-      reply = await this.pi.chat(key, promptText, { images, replyContext });
+      reply = await this.pi.chat(key, promptText, { images, replyContext, steerIfBusy: !promptText.startsWith("/") });
     } catch (err) {
       logger.error(`[pi] 处理失败: ${String(err)}`);
       try {
@@ -203,7 +203,9 @@ export class Bridge {
       }
       return;
     } finally {
-      await this.sendTypingSafe(from, contextToken, TypingStatus.CANCEL);
+      if (!this.pi.isBusy(key)) {
+        await this.sendTypingSafe(from, contextToken, TypingStatus.CANCEL);
+      }
     }
 
     if (!reply) {
@@ -223,7 +225,9 @@ export class Bridge {
     this._pendingMessages.delete(key);
     if (!msgs?.length) return;
     // 按创建时间排序（seq 越大越新）
-    msgs.sort((a, b) => ((b.seq ?? 0) - (a.seq ?? 0)));
+    if (msgs.every((msg) => msg.seq != null)) {
+      msgs.sort((a, b) => a.seq! - b.seq!);
+    }
     await this._processBatch(msgs);
   }
 

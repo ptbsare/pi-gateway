@@ -39,6 +39,8 @@ export interface ChatOptions {
   /** 入站图片（base64），供 pi 视觉理解 */
   images?: Array<{ mimeType: string; data: string }>;
   replyContext?: ReplyContext;
+  /** 仅微信普通消息可互相纠偏，定时任务和插件命令仍串行执行。 */
+  steerIfBusy?: boolean;
 }
 
 /** 键值持久化映射：微信对话 key (from_user_id / session_id) → pi .jsonl 会话文件绝对路径 */
@@ -99,7 +101,7 @@ export class PiSessionManager {
   private sessions = new Map<string, AgentSession>();
   private locks = new Map<string, Promise<void>>();
   private replyContexts = new Map<string, ReplyContext>();
-  private busy = new Set<string>();
+  private busy = new Map<string, "steerable" | "serial">();
   private pendingDirectives = new Map<string, string>();
   private modelRuntime?: ModelRuntime;
   private modelRef = MODEL_REF;
@@ -158,6 +160,10 @@ export class PiSessionManager {
 
   sessionCount(): number {
     return this.sessions.size;
+  }
+
+  isBusy(key: string): boolean {
+    return this.busy.has(key);
   }
 
   busyCount(): number {
@@ -386,8 +392,19 @@ export class PiSessionManager {
     if (options.replyContext) this.replyContexts.set(key, options.replyContext);
     const directive = this.consumeDirective(key);
     const promptText = directive ? `${directive}\n\n${text}` : text;
+    const images = options.images?.length
+      ? options.images.map((img) => ({ type: "image" as const, mimeType: img.mimeType, data: img.data }))
+      : undefined;
+    const session = this.sessions.get(key);
+    // 只有正在运行的 agent 能消费 steering。初始化和收尾阶段仍走原队列。
+    if (options.steerIfBusy && this.busy.get(key) === "steerable" && session?.isStreaming) {
+      const result = await session.steer(promptText, images);
+      // 原 prompt 的订阅负责收集最终回复，避免重复发送。
+      return result === "queued" ? "补充指令已加入当前任务。" : "";
+    }
+
     const prev = this.locks.get(key) ?? Promise.resolve();
-    const task: Promise<string> = prev.then(() => this.doChat(key, promptText, options.images));
+    const task: Promise<string> = prev.then(() => this.doChat(key, promptText, images, options.steerIfBusy));
     this.locks.set(
       key,
       task.then(
@@ -401,7 +418,8 @@ export class PiSessionManager {
   private async doChat(
     key: string,
     text: string,
-    images?: Array<{ mimeType: string; data: string }>,
+    images: Parameters<AgentSession["steer"]>[1],
+    steerIfBusy = false,
   ): Promise<string> {
     const session = await this.getOrCreate(key);
     let current = "";
@@ -420,12 +438,9 @@ export class PiSessionManager {
         if (current.trim()) final = current;
       }
     });
-    this.busy.add(key);
+    this.busy.set(key, steerIfBusy ? "steerable" : "serial");
     try {
-      const promptImages = images?.length
-        ? images.map((img) => ({ type: "image" as const, mimeType: img.mimeType, data: img.data }))
-        : undefined;
-      await session.prompt(text, promptImages ? { images: promptImages } : undefined);
+      await session.prompt(text, images ? { images } : undefined);
       // 斜杠命令（如第三方插件的 /goal）在 prompt() 内同步执行后立即返回，
       // 但插件可能通过 pi.sendUserMessage(followUp) 触发后续 agent 轮次。
       // 先在宽限窗口内轮询会话是否被拉起，若被拉起则一直等到真正空闲，

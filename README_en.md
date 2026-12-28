@@ -125,12 +125,14 @@ Configuration is evaluated in the following priority:
 | `PI_GATEWAY_ALLOW_USERS` | None (All allowed) | Comma/colon/semicolon-separated list of allowed user IDs for private messages |
 | `PI_GATEWAY_SEND_ALLOW` | None | File send allowlist. Agent can only send files inside specified directories |
 | `PI_GATEWAY_SEND_DENY` | None | File send denylist. Agent is strictly blocked from sending files from specified directories |
-| `PI_GATEWAY_MSG_BATCH_MS`| `300` | Outbound message batching window (ms) to avoid single-line spam. Default: `300ms` |
+| `PI_GATEWAY_MSG_BATCH_MS`| `300` | Incoming message batching window (ms). Each regular message in the same chat restarts the timer. |
 | `PI_GATEWAY_HEADLESS` | Auto-detect TTY | Headless mode (`1`). Suppresses interactive QR scanning in background and waits for CLI `login` |
 
 ---
 
-## Slash Commands (In-Chat Control)
+## WeChat Messages and Slash Commands
+
+While Pi is working on a WeChat message, send another message (optionally with images) in the same chat to steer it. The gateway acknowledges queued input and sends one final reply for the task. Pi finishes the current turn’s tool calls before reading the correction on its next model call. Use `/stop` to interrupt the task.
 
 Send messages starting with `/` in the chat to control the gateway directly. These commands are handled locally and **do not consume API tokens**:
 
